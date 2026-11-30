@@ -35,7 +35,7 @@ enum Mode: Int, CaseIterable, Identifiable {
         case .mirrorBuiltin: return "Same image, at the MacBook's resolution"
         case .mirrorExternal: return "Same image, at the monitor's resolution"
         case .singleWindow: return "Show only the window you pick on the monitor"
-        case .blank: return "A black screen that says nothing is shared"
+        case .blank: return "A black screen that says nothing has been shared"
         }
     }
 

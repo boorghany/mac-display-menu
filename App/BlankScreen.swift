@@ -1,5 +1,5 @@
 // BlankScreen — mode 0: the monitor stays a separate (extended) screen but shows only a black page
-// that says nothing is shared. Windows on the monitor stay where they are, hidden behind it.
+// that says the MacBook is connected and nothing has been shared. Windows on the monitor stay where they are, hidden behind it.
 // It is a plain AppKit window, so it needs no permission.
 
 import AppKit
@@ -28,18 +28,24 @@ final class BlankScreen {
             w.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.mainMenuWindow)) + 1)
             w.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
 
-            let label = NSTextField(labelWithString: "Nothing is shared")
-            label.font = .systemFont(ofSize: 34, weight: .medium)
-            label.textColor = NSColor(white: 1, alpha: 0.45)
-            label.alignment = .center
-            label.translatesAutoresizingMaskIntoConstraints = false
+            let title = NSTextField(labelWithString: "Hooray! MacBook is connected.")
+            title.font = .systemFont(ofSize: 34, weight: .semibold)
+            title.textColor = NSColor(white: 1, alpha: 0.75)
+            let detail = NSTextField(labelWithString: "Nothing has been shared")
+            detail.font = .systemFont(ofSize: 22, weight: .regular)
+            detail.textColor = NSColor(white: 1, alpha: 0.45)
+            let stack = NSStackView(views: [title, detail])
+            stack.orientation = .vertical
+            stack.alignment = .centerX
+            stack.spacing = 12
+            stack.translatesAutoresizingMaskIntoConstraints = false
             let view = NSView()
             view.wantsLayer = true
             view.layer?.backgroundColor = NSColor.black.cgColor
-            view.addSubview(label)
+            view.addSubview(stack)
             NSLayoutConstraint.activate([
-                label.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-                label.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+                stack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+                stack.centerYAnchor.constraint(equalTo: view.centerYAnchor),
             ])
             w.contentView = view
             window = w
