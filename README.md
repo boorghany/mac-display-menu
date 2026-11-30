@@ -2,6 +2,12 @@
 
 **If you want the Windows <kbd>Win</kbd>+<kbd>P</kbd> experience on your Mac, and even something better (showing a single window on the monitor), this project is for you.**
 
+## Why this app
+
+macOS's own way of switching between these modes is incomplete, and it has bugs. On some monitors and TVs, macOS sometimes does not show the option to choose between extend and mirror at all. Also, people who are used to <kbd>Win</kbd>+<kbd>P</kbd> on Windows find a single ⌘P shortcut much handier than going through System Settings or Control Center.
+
+## How it works
+
 Press **⌘P** anywhere. A small window opens in the middle of the screen, and you choose how your external monitor is used:
 
 1. **Extend**: two separate screens.
@@ -9,7 +15,9 @@ Press **⌘P** anywhere. A small window opens in the middle of the screen, and y
 3. **Mirror for the monitor**: both screens show the same image at the monitor's native resolution.
 4. **Extend one window**: the monitor shows only the window you pick, live. This works well for presenting one app while you keep the rest of your screen private.
 
-Click an option or press 1–4. Esc closes the window. A check mark shows the current mode.
+**0. Blank monitor**: the monitor stays a separate screen but shows only a black page that says "Nothing is shared". Windows on the monitor stay where they are, hidden behind it. This is handy when you want to pause what the audience sees.
+
+Click an option or press 0–4. Esc closes the window. A check mark shows the current mode.
 
 ## Install
 
@@ -36,7 +44,7 @@ Mode 4 does not move any window or change the screen arrangement. If the screens
 - **A window on the MacBook** fills the monitor. Each frame is captured at the exact pixel size it fills on the monitor, and the window's Retina pixels are scaled down, so text stays sharp.
 - **A window on the monitor itself** stays where it is, at its real size, and the rest of the monitor goes black. The menu bar and the Dock stay usable. The window's app comes to the front, so clicks reach the real window under the image. The image follows the window when you move or resize it.
 
-To pick another window, choose mode 4 again. To stop, choose modes 1–3 or use the menu-bar sharing indicator.
+To pick another window, choose mode 4 again. To stop, choose modes 0–3 or use the menu-bar sharing indicator.
 
 ## Command-line tool
 
@@ -47,10 +55,10 @@ sudo ln -s "/Applications/Mac Display Menu.app/Contents/MacOS/displaymode" /usr/
 ```
 
 ```sh
-displaymode extend | mirror-builtin | mirror-external | status | menu
+displaymode extend | mirror-builtin | mirror-external | blank | status | menu
 ```
 
-`menu` opens the picker of the running app.
+`menu` opens the picker of the running app, and `blank` asks the running app for mode 0.
 
 ## Notes
 
@@ -74,6 +82,7 @@ You need the Xcode Command Line Tools (`xcode-select --install`).
 
 - `App/main.swift`: display modes, the picker window and the hotkey.
 - `App/WindowPresenter.swift`: mode 4, which shows one window on the monitor.
+- `App/BlankScreen.swift`: mode 0, the blank monitor.
 - `cli/displaymode.swift`: the command-line tool.
 
 ## License

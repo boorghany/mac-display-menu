@@ -12,8 +12,12 @@ import SwiftUI
 // MARK: - Display configuration
 
 enum Mode: Int, CaseIterable, Identifiable {
-    case extend, mirrorBuiltin, mirrorExternal, singleWindow
+    case extend, mirrorBuiltin, mirrorExternal, singleWindow, blank
     var id: Int { rawValue }
+
+    /// The key that picks the mode in the picker: 1–4, and 0 for the blank monitor.
+    var key: Int { self == .blank ? 0 : rawValue + 1 }
+    init?(key: Int) { self.init(rawValue: key == 0 ? Mode.blank.rawValue : key - 1) }
 
     var title: String {
         switch self {
@@ -21,6 +25,7 @@ enum Mode: Int, CaseIterable, Identifiable {
         case .mirrorBuiltin: return "Mirror for the MacBook"
         case .mirrorExternal: return "Mirror for the monitor"
         case .singleWindow: return "Extend one window"
+        case .blank: return "Blank monitor"
         }
     }
 
@@ -30,6 +35,7 @@ enum Mode: Int, CaseIterable, Identifiable {
         case .mirrorBuiltin: return "Same image, at the MacBook's resolution"
         case .mirrorExternal: return "Same image, at the monitor's resolution"
         case .singleWindow: return "Show only the window you pick on the monitor"
+        case .blank: return "A black screen that says nothing is shared"
         }
     }
 
@@ -39,6 +45,7 @@ enum Mode: Int, CaseIterable, Identifiable {
         case .mirrorBuiltin: return "laptopcomputer"
         case .mirrorExternal: return "display"
         case .singleWindow: return "macwindow"
+        case .blank: return "eye.slash"
         }
     }
 }
@@ -97,8 +104,8 @@ enum Displays {
     static func apply(_ mode: Mode) {
         guard let b = builtin, let e = external else { NSSound.beep(); return }
         switch mode {
-        case .singleWindow:
-            return // handled by WindowPresenter
+        case .singleWindow, .blank:
+            return // handled by WindowPresenter and BlankScreen
         case .extend:
             configure {
                 CGConfigureDisplayMirrorOfDisplay($0, e, kCGNullDirectDisplay)
@@ -161,7 +168,7 @@ struct PickerView: View {
                         if inside { hover.mode = mode } else if hover.mode == mode { hover.mode = nil }
                     }
             }
-            Text("Press 1–4 to choose, Esc to close.")
+            Text("Press 1–4 or 0 to choose, Esc to close.")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
         }
         .padding(20)
@@ -186,7 +193,7 @@ struct PickerView: View {
             if isCurrent {
                 Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
             }
-            Text("\(mode.rawValue + 1)")
+            Text("\(mode.key)")
                 .font(.system(size: 12, weight: .medium))
                 .frame(width: 22, height: 22)
                 .background(RoundedRectangle(cornerRadius: 5).stroke(Color.secondary.opacity(0.5)))
@@ -206,6 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var previousApp: NSRunningApplication?
     var hotKeyRef: EventHotKeyRef?
     let presenter = WindowPresenter()
+    let blank = BlankScreen()
 
     func applicationDidFinishLaunching(_ note: Notification) {
         // Only one copy runs. Opening the app again just shows the picker of the running copy.
@@ -219,9 +227,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         guard setUpLoginItem() else { return }
         registerHotKey()
-        // Pick a mode from scripts (object = "1"..."4"), mainly for testing.
+        // Pick a mode from scripts (object = "0"..."4"), mainly for testing.
         DistributedNotificationCenter.default().addObserver(forName: .init("io.github.boorghany.macdisplaymenu.mode"), object: nil, queue: .main) { [weak self] note in
-            if let s = note.object as? String, let i = Int(s), let m = Mode(rawValue: i - 1) { self?.pick(m) }
+            if let s = note.object as? String, let i = Int(s), let m = Mode(key: i) { self?.pick(m) }
         }
         // Also open the picker from scripts:
         //   swift -e 'import Foundation; DistributedNotificationCenter.default().post(name: .init("io.github.boorghany.macdisplaymenu.show"), object: nil)'
@@ -274,7 +282,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func show() {
         previousApp = NSWorkspace.shared.frontmostApplication
-        let current: Mode? = presenter.isActive ? .singleWindow : Displays.current()
+        let current: Mode? = presenter.isActive ? .singleWindow : blank.isActive ? .blank : Displays.current()
         let view = PickerView(current: current, hasExternal: Displays.external != nil, hover: HoverModel()) { [weak self] mode in
             self?.pick(mode)
         }
@@ -285,7 +293,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let p = KeyPanel(contentRect: NSRect(origin: .zero, size: size),
                          styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.isFloatingPanel = true
-        p.level = .modalPanel
+        p.level = .popUpMenu // above the black window that modes 4 and 0 put over the monitor
         p.backgroundColor = .clear
         p.isOpaque = false
         p.hasShadow = true
@@ -316,8 +324,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 self.close(restoreFocus: true); return true
             }
             let chars = event.charactersIgnoringModifiers ?? ""
-            let digits: [String: Int] = ["1": 0, "2": 1, "3": 2, "4": 3, "۱": 0, "۲": 1, "۳": 2, "۴": 3]
-            if let i = digits[chars], let m = Mode(rawValue: i), Displays.external != nil {
+            let digits: [String: Int] = ["0": 0, "1": 1, "2": 2, "3": 3, "4": 4, "۰": 0, "۱": 1, "۲": 2, "۳": 3, "۴": 4]
+            if let k = digits[chars], let m = Mode(key: k), Displays.external != nil {
                 self.pick(m); return true
             }
             return false
@@ -333,19 +341,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func pick(_ mode: Mode) {
         close(restoreFocus: mode != .singleWindow)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [self] in
-            guard mode == .singleWindow else {
+            if mode != .blank { blank.hide() }
+            guard mode == .singleWindow || mode == .blank else {
                 presenter.stop()
                 if Displays.current() != mode { Displays.apply(mode) }
                 return
             }
             guard Displays.external != nil else { NSSound.beep(); return }
+            if mode == .blank { presenter.stop() }
+            let start = { mode == .blank ? self.blank.show() : self.presenter.choose() }
             if Displays.current() == .extend {
-                presenter.choose()
+                start()
             } else {
-                // The window is shown on the monitor as a separate screen, so switch to extend first
+                // Both need the monitor as a separate screen, so switch to extend first
                 // and give macOS a moment to settle the new layout.
                 Displays.apply(.extend)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.presenter.choose() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { start() }
             }
         }
     }

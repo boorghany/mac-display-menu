@@ -6,6 +6,7 @@
 //   displaymode mirror-builtin   mirror, optimized for the built-in screen
 //   displaymode mirror-external  mirror, optimized for the external monitor
 //   displaymode status
+//   displaymode blank            black monitor that says nothing is shared (needs the running app)
 //   displaymode menu             open the Mac Display Menu picker window (if the app is running)
 
 import CoreGraphics
@@ -108,6 +109,10 @@ case "mirror-external":
         setMode(builtin, matchingMode(builtin, like: m))
     }
 
+case "blank":
+    _ = needExternal()
+    DistributedNotificationCenter.default().postNotificationName(.init("io.github.boorghany.macdisplaymenu.mode"), object: "0", userInfo: nil, deliverImmediately: true)
+
 case "menu":
     DistributedNotificationCenter.default().postNotificationName(.init("io.github.boorghany.macdisplaymenu.show"), object: nil, userInfo: nil, deliverImmediately: true)
 
@@ -115,5 +120,5 @@ case "status":
     for d in onlineDisplays() { print(describe(d)) }
 
 default:
-    fail("Unknown command '\(cmd)'. Use: extend | mirror-builtin | mirror-external | status | menu")
+    fail("Unknown command '\(cmd)'. Use: extend | mirror-builtin | mirror-external | blank | status | menu")
 }
