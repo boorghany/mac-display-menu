@@ -2,6 +2,10 @@
 
 **If you want the Windows <kbd>Win</kbd>+<kbd>P</kbd> experience on your Mac, and even something better (showing a single window on the monitor), this project is for you.**
 
+<p align="center">
+  <img src="docs/picker.png" width="480" alt="The Mac Display Menu picker, opened with ⌘P">
+</p>
+
 ## Why this app
 
 macOS's own way of switching between these modes is incomplete, and it has bugs. On some monitors and TVs, macOS sometimes does not show the option to choose between extend and mirror at all. Also, people who are used to <kbd>Win</kbd>+<kbd>P</kbd> on Windows find a single ⌘P shortcut much handier than going through System Settings or Control Center.
@@ -16,6 +20,10 @@ Press **⌘P** anywhere. A small window opens in the middle of the screen, and y
 4. **Extend one window**: the monitor shows only the window you pick, live. This works well for presenting one app while you keep the rest of your screen private.
 
 **0. Blank monitor**: the monitor stays a separate screen but shows only a black page that says "Hooray! MacBook is connected. Nothing has been shared". Windows on the monitor stay where they are, hidden behind it. This is handy when you want to pause what the audience sees.
+
+<p align="center">
+  <img src="docs/blank-monitor.png" width="560" alt="The monitor in mode 0: Hooray! MacBook is connected. Nothing has been shared">
+</p>
 
 Click an option or press 0–4. Esc closes the window. A check mark shows the current mode.
 
