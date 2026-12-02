@@ -2,7 +2,7 @@
 # Build the disk image build/MacDisplayMenu-<version>.dmg (the app plus a link to Applications).
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION=${VERSION:-1.4.1}
+VERSION=${VERSION:-1.4.2}
 export VERSION
 ./build.sh
 STAGE=build/dmg

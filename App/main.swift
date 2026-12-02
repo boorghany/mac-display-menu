@@ -357,7 +357,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 // macOS already shows its own "nothing has been shared" page on a sharing display.
                 if SharingDisplay.current != nil { return }
             }
-            let start = { mode == .blank ? self.blank.show() : self.presenter.choose() }
+            let start = { mode == .blank ? self.blankMonitor() : self.presenter.choose() }
             if Displays.current() == .extend {
                 start()
             } else {
@@ -367,6 +367,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) { start() }
             }
         }
+    }
+
+    /// Mode 0. The monitor becomes a macOS sharing display: macOS moves its windows to the MacBook
+    /// and shows its own page that says nothing has been shared. If that is not possible on this macOS,
+    /// the app covers the monitor with its own black window instead, and the windows stay behind it.
+    func blankMonitor() {
+        if let e = Displays.external, SharingDisplay.set(e, sharing: true) {
+            blank.hide()
+            return
+        }
+        blank.show()
     }
 
     func close(restoreFocus: Bool) {

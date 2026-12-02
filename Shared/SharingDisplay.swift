@@ -4,7 +4,8 @@
 // CoreGraphics no longer lists it as online, so without this file the app would think no monitor is connected.
 //
 // macOS turns some monitors and TVs into a sharing display by itself when they are plugged in. The app
-// finds such a monitor and, for modes 1–4, puts it back on the desktop. It never makes a sharing display itself.
+// finds such a monitor and, for modes 1–4, puts it back on the desktop. Mode 0 makes the monitor a sharing
+// display on purpose, so macOS moves the monitor's windows to the MacBook.
 //
 // macOS has no public API for this state. The two SkyLight functions below are looked up at run time
 // and need no permission. If a macOS version lacks them, the app falls back to public CoreGraphics only.

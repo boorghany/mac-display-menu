@@ -2,7 +2,7 @@
 # Build "Mac Display Menu.app" and the displaymode CLI into ./build as universal (Apple silicon + Intel) binaries.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION=${VERSION:-1.4.1}
+VERSION=${VERSION:-1.4.2}
 APP="build/Mac Display Menu.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" build/obj

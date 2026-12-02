@@ -6,7 +6,7 @@
 //   displaymode mirror-builtin   mirror, optimized for the built-in screen
 //   displaymode mirror-external  mirror, optimized for the external monitor
 //   displaymode status
-//   displaymode blank            black monitor that says nothing has been shared (needs the app running)
+//   displaymode blank            monitor shows nothing; its windows move to the MacBook (needs the app running)
 //   displaymode menu             open the Mac Display Menu picker window (if the app is running)
 
 import CoreGraphics
@@ -123,7 +123,7 @@ case "blank":
     let ext = needExternal()
     // A macOS sharing display already shows macOS's own "nothing has been shared" page.
     if SharingDisplay.current == ext { break }
-    // Otherwise the running app covers the monitor with its own black window.
+    // Otherwise the running app makes it one (or, if it cannot, covers the monitor with a black window).
     DistributedNotificationCenter.default().postNotificationName(.init("io.github.boorghany.macdisplaymenu.mode"), object: "0", userInfo: nil, deliverImmediately: true)
 
 case "menu":

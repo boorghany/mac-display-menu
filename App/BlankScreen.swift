@@ -1,4 +1,5 @@
-// BlankScreen — mode 0: the monitor stays a separate (extended) screen but shows only a black page
+// BlankScreen — the fallback for mode 0, used only when macOS cannot make the monitor a sharing display
+// (see SharingDisplay). The monitor stays a separate (extended) screen but shows only a black page
 // that says the MacBook is connected and nothing has been shared. Windows on the monitor stay where they are, hidden behind it.
 // It is a plain AppKit window, so it needs no permission.
 

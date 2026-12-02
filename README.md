@@ -19,10 +19,10 @@ Press **⌘P** anywhere. A small window opens in the middle of the screen, and y
 3. **Mirror for the monitor**: both screens show the same image at the monitor's native resolution.
 4. **Extend one window**: the monitor shows only the window you pick, live. This works well for presenting one app while you keep the rest of your screen private.
 
-**0. Blank monitor**: the monitor stays a separate screen but shows only a black page that says "Hooray! MacBook is connected. Nothing has been shared". Windows on the monitor stay where they are, hidden behind it. This is handy when you want to pause what the audience sees.
+**0. Blank monitor**: the monitor shows nothing from the Mac. The app makes it a macOS *sharing display* (see below): macOS moves the monitor's windows to the MacBook and shows its own page saying that nothing has been shared. This is handy when you want to pause what the audience sees. If macOS cannot make the monitor a sharing display, the app falls back to a black page of its own that says "Hooray! MacBook is connected. Nothing has been shared"; in that case the monitor's windows stay where they are, hidden behind the page.
 
 <p align="center">
-  <img src="docs/blank-monitor.png" width="560" alt="The monitor in mode 0: Hooray! MacBook is connected. Nothing has been shared">
+  <img src="docs/blank-monitor.png" width="560" alt="The app's own black page for mode 0: Hooray! MacBook is connected. Nothing has been shared">
 </p>
 
 Click an option or press 0–4. Esc closes the window. A check mark shows the current mode.
