@@ -2,7 +2,7 @@
 # Build "Mac Display Menu.app" and the displaymode CLI into ./build as universal (Apple silicon + Intel) binaries.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION=${VERSION:-1.4.0}
+VERSION=${VERSION:-1.4.1}
 APP="build/Mac Display Menu.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" build/obj
@@ -30,8 +30,8 @@ universal() { # universal <output> <sources...>
   lipo -create "build/obj/$(basename "$out")-arm64" "build/obj/$(basename "$out")-x86_64" -output "$out"
 }
 
-universal "$APP/Contents/MacOS/MacDisplayMenu" App/*.swift
-universal build/displaymode cli/displaymode.swift
+universal "$APP/Contents/MacOS/MacDisplayMenu" App/*.swift Shared/*.swift
+universal build/displaymode cli/main.swift Shared/*.swift
 codesign --force --sign - build/displaymode
 cp build/displaymode "$APP/Contents/MacOS/displaymode" # the CLI ships inside the app
 codesign --force --sign - "$APP/Contents/MacOS/displaymode"

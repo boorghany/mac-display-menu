@@ -27,6 +27,10 @@ Press **⌘P** anywhere. A small window opens in the middle of the screen, and y
 
 Click an option or press 0–4. Esc closes the window. A check mark shows the current mode.
 
+### Monitors that macOS makes a sharing display
+
+On recent macOS versions (seen on macOS 27), macOS sometimes turns a newly connected monitor or TV into a *sharing display*. The monitor leaves the desktop and shows macOS's own page saying that nothing has been shared. In this state macOS no longer lists the monitor as an online display, so earlier versions of the app said no monitor was connected. The app now finds such a monitor and shows mode 0 as the current mode. Choosing modes 1–4 puts the monitor back on the desktop first.
+
 ## Install
 
 1. Download `MacDisplayMenu-<version>.dmg` from [Releases](../../releases) and open it.
@@ -43,6 +47,7 @@ Mac Display Menu uses only macOS's own APIs. It does not ask for Accessibility, 
 
 - Display modes use the CoreGraphics display configuration API, which changes the same setting as System Settings › Displays.
 - The ⌘P shortcut is a Carbon global hotkey.
+- macOS has no public API for the sharing display, so the app looks up two private SkyLight functions at run time (`SLSGetDisplayList` and `SLSConfigureDisplayIndependentOutput`). They need no permission. If a macOS version lacks them, the app uses only CoreGraphics, as before.
 - Mode 4 uses the macOS window picker (`SCContentSharingPicker` in ScreenCaptureKit). You pick the window in the system's own interface, so macOS gives the app access to that window only. Each pick starts a new capture stream. While a window is shown, macOS displays its usual screen-sharing indicator in the menu bar.
 
 ## Mode 4 in detail
@@ -66,7 +71,7 @@ sudo ln -s "/Applications/Mac Display Menu.app/Contents/MacOS/displaymode" /usr/
 displaymode extend | mirror-builtin | mirror-external | blank | status | menu
 ```
 
-`menu` opens the picker of the running app, and `blank` asks the running app for mode 0.
+`menu` opens the picker of the running app, and `blank` asks the running app for mode 0. Like the app, the tool finds a monitor that macOS has made a sharing display, and `extend` and the two mirror commands put it back on the desktop.
 
 ## Notes
 
@@ -91,7 +96,8 @@ You need the Xcode Command Line Tools (`xcode-select --install`).
 - `App/main.swift`: display modes, the picker window and the hotkey.
 - `App/WindowPresenter.swift`: mode 4, which shows one window on the monitor.
 - `App/BlankScreen.swift`: mode 0, the blank monitor.
-- `cli/displaymode.swift`: the command-line tool.
+- `Shared/SharingDisplay.swift`: finds a monitor that macOS has made a sharing display, and puts it back on the desktop. Used by the app and the CLI.
+- `cli/main.swift`: the command-line tool.
 
 ## License
 

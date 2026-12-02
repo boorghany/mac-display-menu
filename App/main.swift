@@ -61,9 +61,11 @@ enum Displays {
     }
 
     static var builtin: CGDirectDisplayID? { online().first { CGDisplayIsBuiltin($0) != 0 } }
-    static var external: CGDirectDisplayID? { online().first { CGDisplayIsBuiltin($0) == 0 } }
+    /// The external monitor, also when it is a macOS sharing display and so not part of the desktop.
+    static var external: CGDirectDisplayID? { online().first { CGDisplayIsBuiltin($0) == 0 } ?? SharingDisplay.current }
 
     static func current() -> Mode? {
+        if SharingDisplay.current != nil { return .blank }
         guard let b = builtin, let e = external else { return nil }
         if CGDisplayMirrorsDisplay(e) == b { return .mirrorBuiltin }
         if CGDisplayMirrorsDisplay(b) == e { return .mirrorExternal }
@@ -102,6 +104,8 @@ enum Displays {
     }
 
     static func apply(_ mode: Mode) {
+        // Modes 1–4 need the monitor back on the desktop.
+        if mode != .blank, let s = SharingDisplay.current { SharingDisplay.set(s, sharing: false) }
         guard let b = builtin, let e = external else { NSSound.beep(); return }
         switch mode {
         case .singleWindow, .blank:
@@ -348,7 +352,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 return
             }
             guard Displays.external != nil else { NSSound.beep(); return }
-            if mode == .blank { presenter.stop() }
+            if mode == .blank {
+                presenter.stop()
+                // macOS already shows its own "nothing has been shared" page on a sharing display.
+                if SharingDisplay.current != nil { return }
+            }
             let start = { mode == .blank ? self.blank.show() : self.presenter.choose() }
             if Displays.current() == .extend {
                 start()

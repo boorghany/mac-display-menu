@@ -6,7 +6,7 @@
 //   displaymode mirror-builtin   mirror, optimized for the built-in screen
 //   displaymode mirror-external  mirror, optimized for the external monitor
 //   displaymode status
-//   displaymode blank            black monitor that says nothing is shared (needs the running app)
+//   displaymode blank            black monitor that says nothing has been shared (needs the app running)
 //   displaymode menu             open the Mac Display Menu picker window (if the app is running)
 
 import CoreGraphics
@@ -26,7 +26,8 @@ func onlineDisplays() -> [CGDirectDisplayID] {
 
 let displays = onlineDisplays()
 guard let builtin = displays.first(where: { CGDisplayIsBuiltin($0) != 0 }) else { fail("No built-in display found.") }
-let external = displays.first(where: { CGDisplayIsBuiltin($0) == 0 })
+// A monitor that is a macOS sharing display is not online, so it is found through SharingDisplay.
+let external = displays.first(where: { CGDisplayIsBuiltin($0) == 0 }) ?? SharingDisplay.current
 
 let modeOptions = [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary
 let kDefaultFlag: UInt32 = 0x4
@@ -77,9 +78,16 @@ func needExternal() -> CGDirectDisplayID {
     return external
 }
 
+/// Puts a sharing display back on the desktop before extend or mirror.
+func leaveSharing() {
+    guard let s = SharingDisplay.current else { return }
+    if !SharingDisplay.set(s, sharing: false) { fail("Could not take the monitor out of the sharing display state.") }
+}
+
 switch cmd {
 case "extend":
     let ext = needExternal()
+    leaveSharing()
     configure { cfg in
         CGConfigureDisplayMirrorOfDisplay(cfg, ext, kCGNullDirectDisplay)
         CGConfigureDisplayMirrorOfDisplay(cfg, builtin, kCGNullDirectDisplay)
@@ -89,6 +97,7 @@ case "extend":
 
 case "mirror-builtin":
     let ext = needExternal()
+    leaveSharing()
     configure { cfg in
         CGConfigureDisplayMirrorOfDisplay(cfg, builtin, kCGNullDirectDisplay)
         CGConfigureDisplayMirrorOfDisplay(cfg, ext, builtin)
@@ -100,6 +109,7 @@ case "mirror-builtin":
 
 case "mirror-external":
     let ext = needExternal()
+    leaveSharing()
     configure { cfg in
         CGConfigureDisplayMirrorOfDisplay(cfg, ext, kCGNullDirectDisplay)
         CGConfigureDisplayMirrorOfDisplay(cfg, builtin, ext)
@@ -110,7 +120,10 @@ case "mirror-external":
     }
 
 case "blank":
-    _ = needExternal()
+    let ext = needExternal()
+    // A macOS sharing display already shows macOS's own "nothing has been shared" page.
+    if SharingDisplay.current == ext { break }
+    // Otherwise the running app covers the monitor with its own black window.
     DistributedNotificationCenter.default().postNotificationName(.init("io.github.boorghany.macdisplaymenu.mode"), object: "0", userInfo: nil, deliverImmediately: true)
 
 case "menu":
@@ -118,6 +131,7 @@ case "menu":
 
 case "status":
     for d in onlineDisplays() { print(describe(d)) }
+    if let s = SharingDisplay.current { print("external #\(s): sharing display (not part of the desktop)") }
 
 default:
     fail("Unknown command '\(cmd)'. Use: extend | mirror-builtin | mirror-external | blank | status | menu")
