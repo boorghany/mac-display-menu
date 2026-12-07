@@ -19,10 +19,13 @@ Press **⌘P** anywhere. A small window opens in the middle of the screen, and y
 3. **Mirror for the monitor**: both screens show the same image at the monitor's native resolution.
 4. **Extend one window**: the monitor shows only the window you pick, live. This works well for presenting one app while you keep the rest of your screen private.
 
-**0. Blank monitor**: the monitor shows nothing from the Mac. The app makes it a macOS *sharing display* (see below): macOS moves the monitor's windows to the MacBook and shows its own page saying that nothing has been shared. This is handy when you want to pause what the audience sees. If macOS cannot make the monitor a sharing display, the app falls back to a black page of its own that says "Hooray! MacBook is connected. Nothing has been shared"; in that case the monitor's windows stay where they are, hidden behind the page.
+**0. Blank monitor**: the monitor shows nothing from the Mac. This is handy when you want to pause what the audience sees. How it works depends on the monitor:
+
+- **A monitor that macOS says can be a *sharing display*** (see below): the app makes it one. macOS moves the monitor's windows to the MacBook and shows its own page saying that nothing has been shared.
+- **Any other monitor**: the app covers it with a black page of its own that says "Hooray! MacBook is connected. Nothing has been shared." The monitor's windows stay where they are, hidden behind the page, so they are all in place when you choose another mode. (Version 1.4.2 forced the sharing display on these monitors too. That froze the monitor on its last image and the mouse could not reach it. Version 1.4.3 puts such a monitor back when it starts.)
 
 <p align="center">
-  <img src="docs/blank-monitor.png" width="560" alt="The app's own black page for mode 0: Hooray! MacBook is connected. Nothing has been shared">
+  <img src="docs/blank-monitor.png" width="560" alt="The app's own black page for mode 0: Hooray! MacBook is connected. Nothing has been shared.">
 </p>
 
 Click an option or press 0–4. Esc closes the window. A check mark shows the current mode.
@@ -47,7 +50,7 @@ Mac Display Menu uses only macOS's own APIs. It does not ask for Accessibility, 
 
 - Display modes use the CoreGraphics display configuration API, which changes the same setting as System Settings › Displays.
 - The ⌘P shortcut is a Carbon global hotkey.
-- macOS has no public API for the sharing display, so the app looks up two private SkyLight functions at run time (`SLSGetDisplayList` and `SLSConfigureDisplayIndependentOutput`). They need no permission. If a macOS version lacks them, the app uses only CoreGraphics, as before.
+- macOS has no public API for the sharing display, so the app looks up three private SkyLight functions at run time (`SLSGetDisplayList`, `SLSDisplaySupportsIndependentOutput` and `SLSConfigureDisplayIndependentOutput`). They need no permission. If a macOS version lacks them, the app uses only CoreGraphics, as before.
 - Mode 4 uses the macOS window picker (`SCContentSharingPicker` in ScreenCaptureKit). You pick the window in the system's own interface, so macOS gives the app access to that window only. Each pick starts a new capture stream. While a window is shown, macOS displays its usual screen-sharing indicator in the menu bar.
 
 ## Mode 4 in detail

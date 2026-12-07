@@ -104,31 +104,40 @@ enum Displays {
     }
 
     static func apply(_ mode: Mode) {
-        // Modes 1–4 need the monitor back on the desktop.
-        if mode != .blank, let s = SharingDisplay.current { SharingDisplay.set(s, sharing: false) }
+        guard mode != .singleWindow, mode != .blank else { return } // handled by WindowPresenter and BlankScreen
         guard let b = builtin, let e = external else { NSSound.beep(); return }
+        // Modes 1–3 need the monitor back on the desktop. Leaving the sharing display goes into the same
+        // configuration as the new layout, so macOS rearranges the screens and windows once, not twice.
+        let sharing = SharingDisplay.current
+        let done = configure { cfg in
+            if let sharing { _ = SharingDisplay.add(cfg, sharing, sharing: false) }
+            switch mode {
+            case .mirrorBuiltin:
+                CGConfigureDisplayMirrorOfDisplay(cfg, b, kCGNullDirectDisplay)
+                CGConfigureDisplayMirrorOfDisplay(cfg, e, b)
+            case .mirrorExternal:
+                CGConfigureDisplayMirrorOfDisplay(cfg, e, kCGNullDirectDisplay)
+                CGConfigureDisplayMirrorOfDisplay(cfg, b, e)
+            default:
+                CGConfigureDisplayMirrorOfDisplay(cfg, e, kCGNullDirectDisplay)
+                CGConfigureDisplayMirrorOfDisplay(cfg, b, kCGNullDirectDisplay)
+            }
+        }
+        if let sharing {
+            // If macOS refused the combined change, leave the sharing display first, then set the layout.
+            if !done || !SharingDisplay.wait(sharing, online: true) {
+                guard SharingDisplay.set(sharing, sharing: false) else { NSSound.beep(); return }
+                return apply(mode)
+            }
+        }
         switch mode {
-        case .singleWindow, .blank:
-            return // handled by WindowPresenter and BlankScreen
-        case .extend:
-            configure {
-                CGConfigureDisplayMirrorOfDisplay($0, e, kCGNullDirectDisplay)
-                CGConfigureDisplayMirrorOfDisplay($0, b, kCGNullDirectDisplay)
-            }
-            setMode(b, defaultMode(b))
-            setMode(e, defaultMode(e))
         case .mirrorBuiltin:
-            configure {
-                CGConfigureDisplayMirrorOfDisplay($0, b, kCGNullDirectDisplay)
-                CGConfigureDisplayMirrorOfDisplay($0, e, b)
-            }
             if let m = defaultMode(b) { setMode(b, m); setMode(e, matchingMode(e, like: m)) }
         case .mirrorExternal:
-            configure {
-                CGConfigureDisplayMirrorOfDisplay($0, e, kCGNullDirectDisplay)
-                CGConfigureDisplayMirrorOfDisplay($0, b, e)
-            }
             if let m = defaultMode(e) { setMode(e, m); setMode(b, matchingMode(b, like: m)) }
+        default:
+            setMode(b, defaultMode(b))
+            setMode(e, defaultMode(e))
         }
     }
 }
@@ -230,6 +239,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return
         }
         guard setUpLoginItem() else { return }
+        // Version 1.4.2 forced mode 0 on monitors that do not support a sharing display. That left them frozen
+        // and off the desktop, so put such a monitor back.
+        if let s = SharingDisplay.current, !SharingDisplay.supports(s) {
+            SharingDisplay.set(s, sharing: false)
+        }
         registerHotKey()
         // Pick a mode from scripts (object = "0"..."4"), mainly for testing.
         DistributedNotificationCenter.default().addObserver(forName: .init("io.github.boorghany.macdisplaymenu.mode"), object: nil, queue: .main) { [weak self] note in
@@ -369,11 +383,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    /// Mode 0. The monitor becomes a macOS sharing display: macOS moves its windows to the MacBook
-    /// and shows its own page that says nothing has been shared. If that is not possible on this macOS,
-    /// the app covers the monitor with its own black window instead, and the windows stay behind it.
+    /// Mode 0. On a monitor that supports it, the monitor becomes a macOS sharing display: macOS moves its
+    /// windows to the MacBook and shows its own page that says nothing has been shared. Otherwise the app
+    /// covers the monitor with its own black window, and the windows stay behind it until another mode is chosen.
     func blankMonitor() {
-        if let e = Displays.external, SharingDisplay.set(e, sharing: true) {
+        // Only on a monitor that macOS says supports it. Forcing it on one that does not freezes the monitor
+        // on its last image and takes it off the desktop.
+        if let e = Displays.external, SharingDisplay.supports(e), SharingDisplay.set(e, sharing: true) {
             blank.hide()
             return
         }

@@ -32,7 +32,7 @@ final class BlankScreen {
             let title = NSTextField(labelWithString: "Hooray! MacBook is connected.")
             title.font = .systemFont(ofSize: 34, weight: .semibold)
             title.textColor = NSColor(white: 1, alpha: 0.75)
-            let detail = NSTextField(labelWithString: "Nothing has been shared")
+            let detail = NSTextField(labelWithString: "Nothing has been shared.")
             detail.font = .systemFont(ofSize: 22, weight: .regular)
             detail.textColor = NSColor(white: 1, alpha: 0.45)
             let stack = NSStackView(views: [title, detail])
